@@ -3,6 +3,17 @@
 # Prevent UID variable conflict — use .env.setup file
 source .env
 
+# ---- 토큰 전달 규칙 ----
+# 토큰을 curl 명령줄 인자로 넘기면 실행 중에 프로세스 목록(ps, /proc/<pid>/cmdline)에서 보인다.
+# Authorization 헤더는 curl 설정(-K)으로 넘긴다. printf 는 셸 내장이라 프로세스 목록에 나오지 않고, <( ) 는 파일을 남기지 않는 파이프다.
+# curl 설정 파일의 따옴표 안에서는 \ 와 " 가 특수 문자라 이스케이프해, -H 로 넘길 때와 같은 값이 나가게 한다.
+# 사용: curl ... -K <(auth_header_config "$TOKEN") ...
+auth_header_config() {
+    local v="${1//\\/\\\\}"
+    v="${v//\"/\\\"}"
+    printf 'header = "Authorization: Bearer %s"\n' "$v"
+}
+
 # ---- 출력 규칙 ----
 # 요청 본문, 응답 본문 전체, 비밀번호와 토큰(일부라도)은 출력하지 않는다. 이 스크립트의 출력은 컨테이너 로그에 남는다.
 
@@ -316,7 +327,7 @@ init_predefined_roles() {
             '{name: $name, description: $description, roleTypes: ["workspace", "platform"]}')
         response=$(curl -s -X POST \
             --header 'Content-Type: application/json' \
-            --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             --data "$json_data" \
             "$MC_IAM_MANAGER_HOST/api/roles")
         
@@ -361,7 +372,7 @@ init_menu() {
     esac
 
     response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/setup/initial-menus")
 
@@ -401,7 +412,7 @@ init_menu_permissions() {
     url="$MC_IAM_MANAGER_HOST/api/setup/initial-role-menu-permission-yaml"
     echo "Calling YAML permission seed without filePath (server resolvePermissionSeedPath)"
     http_and_body=$(curl -s -w "\n%{http_code}" -X GET \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$url")
 
@@ -445,7 +456,7 @@ init_api_resources() {
     fi
     
     response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/setup/sync-mcmp-apis")
     
@@ -492,7 +503,7 @@ register_framework_services() {
             '{name: $name, version: $version, baseUrl: $baseUrl, authType: $authType, authUser: $authUser, authPass: $authPass, isActive: $isActive}')
 
         response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-            --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             --header 'Content-Type: application/json' \
             --data "$json_data" \
             "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -604,7 +615,7 @@ update_public_service_urls() {
     reg_body=$(printf '{"name":"mc-cost-optimizer-fe","version":"v1","baseUrl":"http://mc-cost-optimizer-fe:7780","authType":"none","authUser":"","authPass":"","isActive":true}')
     local reg_resp
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -622,7 +633,7 @@ update_public_service_urls() {
     # Update baseurl to the external public URL
     local response
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${cost_fe_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-cost-optimizer-fe")
@@ -644,7 +655,7 @@ update_public_service_urls() {
     local wf_public_url="${MC_WORKFLOW_MANAGER_PUBLIC_HOST}"
     reg_body=$(printf '{"name":"mc-workflow-manager-fe","version":"v0.0.1","baseUrl":"http://mc-workflow-manager:18083","authType":"none","authUser":"","authPass":"","isActive":true}')
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -658,7 +669,7 @@ update_public_service_urls() {
         return 1
     fi
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${wf_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-workflow-manager-fe")
@@ -675,7 +686,7 @@ update_public_service_urls() {
     local dm_public_url="${MC_DATA_MANAGER_PUBLIC_HOST}"
     reg_body=$(printf '{"name":"mc-data-manager-fe","version":"v0.0.1","baseUrl":"http://mc-data-manager:3300","authType":"none","authUser":"","authPass":"","isActive":true}')
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -689,7 +700,7 @@ update_public_service_urls() {
         return 1
     fi
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${dm_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-data-manager-fe")
@@ -706,7 +717,7 @@ update_public_service_urls() {
     local am_public_url="${MC_APPLICATION_MANAGER_PUBLIC_HOST}"
     reg_body=$(printf '{"name":"mc-application-manager-fe","version":"v0.0.1","baseUrl":"http://mc-application-manager:18084","authType":"none","authUser":"","authPass":"","isActive":true}')
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -720,7 +731,7 @@ update_public_service_urls() {
         return 1
     fi
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${am_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-application-manager-fe")
@@ -737,7 +748,7 @@ update_public_service_urls() {
     local obs_fe_public_url="${MC_OBSERVABILITY_FRONT_PUBLIC_HOST}"
     reg_body=$(printf '{"name":"mc-observability-fe","version":"v0.0.1","baseUrl":"http://mc-observability-front:18081","authType":"none","authUser":"","authPass":"","isActive":true}')
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -751,7 +762,7 @@ update_public_service_urls() {
         return 1
     fi
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${obs_fe_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-observability-fe")
@@ -771,7 +782,7 @@ update_public_service_urls() {
     local console_front_public_url="${MC_WEB_CONSOLE_FRONT_PUBLIC_HOST:-${public_scheme}://${MC_IAM_MANAGER_PUBLIC_DOMAIN}:${console_front_port}}"
     reg_body=$(printf '{"name":"mc-web-console-front","version":"v0.0.1","baseUrl":"http://mc-web-console-front:%s","authType":"none","authUser":"","authPass":"","isActive":true}' "${console_front_port}")
     reg_resp=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$reg_body" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis")
@@ -785,7 +796,7 @@ update_public_service_urls() {
         return 1
     fi
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X PUT \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "{\"base_url\": \"${console_front_public_url}\"}" \
         "$MC_IAM_MANAGER_HOST/api/mcmp-apis/name/mc-web-console-front")
@@ -805,7 +816,7 @@ update_public_service_urls() {
 init_cloud_resources() {
     echo "Initializing cloud resources..."
     response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: multipart/form-data' \
         --form "file=@./cloud-resource.yaml" \
         "$MC_IAM_MANAGER_HOST/api/resource/file/framework/all")
@@ -816,7 +827,7 @@ init_cloud_resources() {
 map_api_cloud_resources() {
     echo "Mapping API-Cloud resources..."
     response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/resource/mapping/api-cloud")
     print_response "API-Cloud resources mapping response" "$response"
@@ -862,7 +873,7 @@ init_aws_csp_config() {
     # (list 의 name 필터는 부분 일치라 이름이 정확히 같은 항목만 고른다. 기존 값은 갱신하지 않고 다르면 경고만)
     local ACCOUNT_DB_ID ACCOUNT_JSON http_code
     ACCOUNT_JSON=$(curl -s -X POST \
-        -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         -H "Content-Type: application/json" \
         "$MC_IAM_MANAGER_HOST/api/csp-accounts/list" \
         -d "{\"name\":\"aws-default\",\"csp_type\":\"aws\"}" | jq -c 'if type == "array" then ([.[] | select(.name == "aws-default")][0] // empty) else empty end' 2>/dev/null)
@@ -871,7 +882,7 @@ init_aws_csp_config() {
     if [ -z "$ACCOUNT_DB_ID" ]; then
         local account_resp account_body
         account_resp=$(curl -s -w "\n%{http_code}" -X POST \
-            -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/csp-accounts" \
             -d "{\"name\":\"aws-default\",\"csp_type\":\"aws\",\"account_info\":{\"account_id\":\"${ACCOUNT_ID}\",\"region\":\"${ACCOUNT_REGION}\"}}")
@@ -903,7 +914,7 @@ init_aws_csp_config() {
     # list-first 패턴 (이름 정확히 일치, 기존 값은 갱신하지 않고 다르면 경고만)
     local IDP_CONFIG_ID IDP_JSON
     IDP_JSON=$(curl -s -X POST \
-        -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         -H "Content-Type: application/json" \
         "$MC_IAM_MANAGER_HOST/api/csp-idp-configs/list" \
         -d "{\"name\":\"aws-oidc\",\"csp_account_id\":${ACCOUNT_DB_ID}}" | jq -c 'if type == "array" then ([.[] | select(.name == "aws-oidc")][0] // empty) else empty end' 2>/dev/null)
@@ -915,7 +926,7 @@ init_aws_csp_config() {
             '{name: "aws-oidc", csp_account_id: $acc, auth_method: "OIDC",
               config: ({role_arn: $role, oidc_provider_arn: $provider} + (if $aud != "" then {audience: $aud} else {} end))}')
         idp_resp=$(curl -s -w "\n%{http_code}" -X POST \
-            -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/csp-idp-configs" \
             -d "$idp_body")
@@ -954,7 +965,7 @@ init_aws_csp_config() {
         role_name="$(echo "$role_name" | xargs)"
         [ -z "$role_name" ] && continue
         role_json=$(curl -s -X POST \
-            -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/roles/list" \
             -d "{\"roleName\":\"${role_name}\"}" | jq -c --arg n "$role_name" 'if type == "array" then ([.[] | select(.name == $n)][0] // empty) else empty end' 2>/dev/null)
@@ -968,7 +979,7 @@ init_aws_csp_config() {
               roleTypes: (([.role_subs[]?.role_type] + ["csp"]) | unique),
               cspRoles: [{cspRoleName: $n, cspType: "aws", authMethod: "OIDC", cspIdpConfigId: $cfg}]}')
         put_resp=$(curl -s -w "\n%{http_code}" -X PUT \
-            -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+            -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/roles/id/${role_id}" \
             -d "$put_body")
@@ -989,7 +1000,7 @@ init_aws_csp_config() {
 map_workspace_csp_roles() {
     echo "Mapping workspace roles to CSP IAM roles..."
     response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/workspace-roles/csp-mapping")
     print_response "Workspace-CSP role mapping response" "$response"
@@ -1018,7 +1029,7 @@ sync_projects() {
     # Make project sync request
     echo "Making project sync request..."
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/setup/sync-projects")
     
@@ -1103,7 +1114,7 @@ ensure_oidc_client() {
     }')
 
     CLIENT_JSON=$(curl -s "${KC_ADMIN_URL}/clients?clientId=${OIDC_CLIENT}" \
-        -H "Authorization: Bearer ${KC_ADMIN_TOKEN}")
+        -K <(auth_header_config "${KC_ADMIN_TOKEN}"))
     CLIENT_ID=$(echo "$CLIENT_JSON" | jq -r '.[0].id // empty' 2>/dev/null)
 
     if [ -z "$CLIENT_ID" ]; then
@@ -1115,7 +1126,7 @@ ensure_oidc_client() {
             protocolMappers: [$m]
         }')
         HTTP=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${KC_ADMIN_URL}/clients" \
-            -H "Authorization: Bearer ${KC_ADMIN_TOKEN}" \
+            -K <(auth_header_config "${KC_ADMIN_TOKEN}") \
             -H "Content-Type: application/json" \
             -d "$BODY")
         if [ "$HTTP" = "201" ]; then
@@ -1131,7 +1142,7 @@ ensure_oidc_client() {
     if [ "$HAS_MAPPER" = "0" ]; then
         HTTP=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
             "${KC_ADMIN_URL}/clients/${CLIENT_ID}/protocol-mappers/models" \
-            -H "Authorization: Bearer ${KC_ADMIN_TOKEN}" \
+            -K <(auth_header_config "${KC_ADMIN_TOKEN}") \
             -H "Content-Type: application/json" \
             -d "$AUD_MAPPER")
         if [ "$HTTP" = "201" ]; then
@@ -1143,7 +1154,7 @@ ensure_oidc_client() {
     fi
 
     CURRENT_SECRET=$(curl -s "${KC_ADMIN_URL}/clients/${CLIENT_ID}/client-secret" \
-        -H "Authorization: Bearer ${KC_ADMIN_TOKEN}" | jq -r '.value // empty')
+        -K <(auth_header_config "${KC_ADMIN_TOKEN}") | jq -r '.value // empty')
     if [ "$CURRENT_SECRET" != "$MC_IAM_MANAGER_KEYCLOAK_OIDC_CLIENT_SECRET" ]; then
         echo "  ⚠️  $OIDC_CLIENT secret differs from MC_IAM_MANAGER_KEYCLOAK_OIDC_CLIENT_SECRET (not changed)"
     fi
@@ -1186,7 +1197,7 @@ configure_keycloak_client_uris() {
         # Look up client ID (UUID)
         CLIENT_ID=$(curl -s \
             "${KC_ADMIN_URL}/clients?clientId=${CLIENT_NAME}" \
-            -H "Authorization: Bearer ${KC_ADMIN_TOKEN}" \
+            -K <(auth_header_config "${KC_ADMIN_TOKEN}") \
             | jq -r '.[0].id' 2>/dev/null)
 
         if [ -z "$CLIENT_ID" ] || [ "$CLIENT_ID" = "null" ]; then
@@ -1196,7 +1207,7 @@ configure_keycloak_client_uris() {
 
         # Fetch current client config, then update redirect URI
         CURRENT=$(curl -s "${KC_ADMIN_URL}/clients/${CLIENT_ID}" \
-            -H "Authorization: Bearer ${KC_ADMIN_TOKEN}")
+            -K <(auth_header_config "${KC_ADMIN_TOKEN}"))
 
         UPDATED=$(echo "$CURRENT" | jq \
             --arg h "$PUBLIC_HOST" \
@@ -1204,7 +1215,7 @@ configure_keycloak_client_uris() {
 
         HTTP=$(curl -s -o /dev/null -w "%{http_code}" -X PUT \
             "${KC_ADMIN_URL}/clients/${CLIENT_ID}" \
-            -H "Authorization: Bearer ${KC_ADMIN_TOKEN}" \
+            -K <(auth_header_config "${KC_ADMIN_TOKEN}") \
             -H "Content-Type: application/json" \
             -d "$UPDATED")
 
@@ -1222,7 +1233,7 @@ map_workspace_projects() {
     
     # Get workspace list
     workspace_response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data '{}' \
         "$MC_IAM_MANAGER_HOST/api/workspaces/list")
@@ -1248,7 +1259,7 @@ map_workspace_projects() {
     # Get project list
     echo "Getting project list..."
     project_response=$(curl -s -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data '{}' \
         "$MC_IAM_MANAGER_HOST/api/projects/list")
@@ -1276,7 +1287,7 @@ map_workspace_projects() {
         '{workspaceId: $workspace_id, projectIds: $project_ids}')
     
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
-        --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+        -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
         --header 'Content-Type: application/json' \
         --data "$json_data" \
         "$MC_IAM_MANAGER_HOST/api/workspaces/assign/projects")
@@ -1334,7 +1345,7 @@ map_workspace_projects() {
 #     json_data=$(jq -n --arg role_id "$role_id" --arg user_id "$user_id" --arg role_type "$role_type" --arg workspace_id "$workspace_id" \
 #         '{role_id: $role_id, user_id: $user_id, role_type: $role_type, workspace_id: $workspace_id}')
 #     response=$(curl -s -X POST \
-#         --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
+#         -K <(auth_header_config "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN") \
 #         --header 'Content-Type: application/json' \
 #         --data "$json_data" \
 #         "$MC_IAM_MANAGER_HOST_FOR_INIT/api/roles/assign/platform-role")
