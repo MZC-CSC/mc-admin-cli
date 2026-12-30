@@ -1,3 +1,28 @@
+# Values that must be set in .env. docker compose stops here when one is empty.
+x-required-env:
+  - ${MC_IAM_MANAGER_PLATFORMADMIN_ID:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_PLATFORMADMIN_EMAIL:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_KEYCLOAK_CLIENT_SECRET:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_KEYCLOAK_OIDC_CLIENT_SECRET:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_DATABASE_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_KEYCLOAK_ADMIN:?set it in .env or run installAll.sh}
+  - ${MC_IAM_MANAGER_KEYCLOAK_ADMIN_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_INFRA_CONNECTOR_POSTGRES_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_INFRA_MANAGER_POSTGRES_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_COST_OPTIMIZER_MYSQL_ROOT_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_COST_OPTIMIZER_MYSQL_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_APPLICATION_MANAGER_POSTGRES_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_APPLICATION_MANAGER_NEXUS_INITIAL_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_WORKFLOW_MANAGER_JENKINS_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_WORKFLOW_MANAGER_DB_PW:?set it in .env or run installAll.sh}
+  - ${MC_DATA_MANAGER_MYSQL_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_DATA_MANAGER_MYSQL_ROOT_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_OBSERVABILITY_MARIADB_ROOT_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_WEB_CONSOLE_POSTGRES_PASSWORD:?set it in .env or run installAll.sh}
+  - ${MC_WEB_CONSOLE_JWT_SECRET:?set it in .env or run installAll.sh}
+  - ${MC_WEB_CONSOLE_SESSION_SECRET:?set it in .env or run installAll.sh}
+
 x-default-health-check: &default-health-check
   interval: ${HEALTH_CHECK_INTERVAL:-1m}
   timeout: ${HEALTH_CHECK_TIMEOUT:-5s}

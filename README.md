@@ -70,7 +70,7 @@ docker ps
 ```shell
 cd mc-admin-cli/conf/docker
 cp .env.setup .env
-# Edit .env and replace every CHANGE_ME (IDs, passwords, e-mails, secrets).
+# Edit .env and fill in every key marked "# CHANGE_ME".
 # installAll.sh asks for any that are left.
 ```
 
@@ -149,11 +149,11 @@ Decide which mode fits your environment. `installAll.sh` will prompt you interac
 `installAll.sh` automatically:
 1. Creates `.env` files from `.env.setup` templates if they do not exist
 2. Prompts for Mode (A/B) and domain — or accepts them as CLI flags
-3. Asks for every value that is still `CHANGE_ME`, then whether to keep the remaining `.env.setup` defaults (see below)
+3. Asks for every key marked `# CHANGE_ME` that has no value, then whether to keep the remaining `.env.setup` defaults (see below)
 4. Injects the domain into the environment files
 5. Generates TLS certificates (Mode A: self-signed, Mode B: Let's Encrypt) and nginx config
 
-**Required values** — `.env.setup` ships `CHANGE_ME` instead of IDs, passwords, e-mails and secrets. `installAll.sh` asks for each one still unset; pressing Enter on a password or secret generates a random value and saves it in `.env`. Without a terminal it lists the missing keys and stops. `-c n` does not skip this.
+**Required values** — `.env.setup` leaves IDs, passwords, e-mails and secrets empty and marks them with `# CHANGE_ME`. `mcc` and `docker compose` stop with an error while one of them is empty in `conf/docker/.env`. `installAll.sh` asks for each one still unset; pressing Enter on a password or secret generates a random value and saves it in `.env`. Without a terminal it lists the missing keys and stops. `-c n` does not skip this.
 
 **Upgrading** — `conf/docker/conf/*/.env` files are no longer tracked by git, so `git pull` deletes them. Back them up before pulling and restore them afterwards. In particular, `MC_DATA_MANAGER_ENCODING_SECRET_KEY` in `conf/mc-data-manager/.env` must stay the same. Existing `.env` values are kept as they are; review them when you upgrade.
 

@@ -15,8 +15,8 @@ services:
       - ./container-volume/certbot/www:/var/www/certbot
     environment:
       MC_IAM_MANAGER_PUBLIC_DOMAIN: ${MC_IAM_MANAGER_PUBLIC_DOMAIN}
-      MC_IAM_MANAGER_CERT_EMAIL: ${MC_IAM_MANAGER_CERT_EMAIL}
+      MC_IAM_MANAGER_CERT_EMAIL: ${MC_IAM_MANAGER_CERT_EMAIL:?set it in .env or run installAll.sh}
     entrypoint: ["certbot"]
-    #command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive", "--staging"] # <-- test issuance
-    command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive"] # <-- actual issuance
-    #command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive", "--force-renewal"] # <-- force renewal
+    #command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL:?set it in .env or run installAll.sh}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive", "--staging"] # <-- test issuance
+    command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL:?set it in .env or run installAll.sh}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive"] # <-- actual issuance
+    #command: ["certonly", "--standalone", "--email", "${MC_IAM_MANAGER_CERT_EMAIL:?set it in .env or run installAll.sh}", "--agree-tos", "--no-eff-email", "-d", "${MC_IAM_MANAGER_PUBLIC_DOMAIN}", "--non-interactive", "--force-renewal"] # <-- force renewal

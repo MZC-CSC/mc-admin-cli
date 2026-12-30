@@ -50,7 +50,7 @@ sudo apt-get install -y docker-ce docker-ce-cli docker-compose-plugin
 ```shell
 cd mc-admin-cli/conf/docker
 cp .env.setup .env
-# .env 의 CHANGE_ME(ID, 비밀번호, 이메일, 시크릿)를 모두 실제 값으로 바꿉니다.
+# .env 에서 "# CHANGE_ME" 표시가 있는 항목을 모두 채웁니다. 비어 있으면 mcc 와 docker compose 가 오류로 멈춥니다.
 # 남은 항목은 installAll.sh 가 입력을 요청합니다.
 ```
 
@@ -127,7 +127,7 @@ cd mc-admin-cli/bin
 ## Step 3. installAll.sh 실행
 
 `installAll.sh`는 자동으로 다음 작업을 수행합니다:
-1. `.env` 파일이 없으면 `.env.setup` 템플릿에서 자동 생성하고, `CHANGE_ME`로 남은 값을 입력받음 (비밀번호·시크릿은 Enter를 누르면 무작위 값 생성, 터미널이 없으면 항목을 알려 주고 중단)
+1. `.env` 파일이 없으면 `.env.setup` 템플릿에서 자동 생성하고, `# CHANGE_ME` 표시가 있는 빈 항목을 입력받음 (비밀번호·시크릿은 Enter를 누르면 무작위 값 생성, 터미널이 없으면 항목을 알려 주고 중단)
 2. Mode(A/B)와 도메인을 대화형으로 입력받거나 CLI 플래그로 처리
 3. 환경 파일에 도메인 값 자동 주입
 4. TLS 인증서 생성(Mode A: 자가서명, Mode B: Let's Encrypt) 및 nginx 설정 생성
