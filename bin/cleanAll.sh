@@ -163,6 +163,16 @@ else
   echo "container-volume directory does not exist."
 fi
 
+# mc-workflow-manager keeps its H2 database next to the bundled documents, outside container-volume
+WORKFLOW_DB_DIR="../conf/docker/conf/mc-workflow-manager/document/test"
+if [ -d "$WORKFLOW_DB_DIR" ]; then
+  echo "sudo rm -rf $WORKFLOW_DB_DIR"
+  sudo rm -rf "$WORKFLOW_DB_DIR"
+  echo "mc-workflow-manager database directory deleted successfully."
+else
+  echo "mc-workflow-manager database directory does not exist."
+fi
+
 echo
 # Delete mc-iam-manager configuration files
 echo "Deleting mc-iam-manager configuration files..."
