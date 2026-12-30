@@ -68,9 +68,10 @@ docker ps
 
 **1. Configure environment**
 ```shell
-cd mc-admin-cli/conf/docker/conf/mc-iam-manager
+cd mc-admin-cli/conf/docker
 cp .env.setup .env
-# Edit .env — set required values such as platform admin ID and password
+# Edit .env and replace every CHANGE_ME (IDs, passwords, e-mails, secrets).
+# installAll.sh asks for any that are left.
 ```
 
 **2. Run installAll.sh**
@@ -94,7 +95,7 @@ Wait until all containers show `healthy`. `mc-iam-manager-post-initial` showing 
 Navigate to **`https://<server>:3001`** in your browser.
 > ⚠️ Use **https**, not http. When the browser shows a security warning, click **Continue** (or **Advanced → Proceed**).
 
-Default credentials: `mcmp` / `mcmp_password`
+Sign in with the platform admin ID and password you set during installation (`MC_IAM_MANAGER_PLATFORMADMIN_ID` / `MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD` in `conf/docker/.env`). No default account is shipped.
 
 ---
 
@@ -148,11 +149,15 @@ Decide which mode fits your environment. `installAll.sh` will prompt you interac
 `installAll.sh` automatically:
 1. Creates `.env` files from `.env.setup` templates if they do not exist
 2. Prompts for Mode (A/B) and domain — or accepts them as CLI flags
-3. Asks whether to keep the default credentials still unchanged from `.env.setup` (see below)
+3. Asks for every value that is still `CHANGE_ME`, then whether to keep the remaining `.env.setup` defaults (see below)
 4. Injects the domain into the environment files
 5. Generates TLS certificates (Mode A: self-signed, Mode B: Let's Encrypt) and nginx config
 
-**Default credentials** — If any target key in `conf/docker/.env` still has its `.env.setup` default, `installAll.sh` asks `Keep all default values?`. Answering `n` prompts for each key (Enter keeps the default; passwords are hidden and confirmed). The default answer is `y` in dev mode and `n` in prod mode. Use `-c y|n` to skip the question; without a terminal, defaults are kept.
+**Required values** — `.env.setup` ships `CHANGE_ME` instead of IDs, passwords, e-mails and secrets. `installAll.sh` asks for each one still unset; pressing Enter on a password or secret generates a random value and saves it in `.env`. Without a terminal it lists the missing keys and stops. `-c n` does not skip this.
+
+**Upgrading** — `conf/docker/conf/*/.env` files are no longer tracked by git, so `git pull` deletes them. Back them up before pulling and restore them afterwards. In particular, `MC_DATA_MANAGER_ENCODING_SECRET_KEY` in `conf/mc-data-manager/.env` must stay the same. Existing `.env` values are kept as they are; review them when you upgrade.
+
+**Other default values** — If any target key in `conf/docker/.env` still has its `.env.setup` default, `installAll.sh` asks `Keep all default values?`. Answering `n` prompts for each key (Enter keeps the default; passwords are hidden and confirmed). The default answer is `y` in dev mode and `n` in prod mode. Use `-c y|n` to skip the question; without a terminal, defaults are kept.
 
 Target keys are defined in `conf/docker/.env.setup` — no script change is needed to add or remove one:
 
@@ -246,11 +251,10 @@ Once `mc-web-console-api` is healthy, initialize CB-Tumblebug using the followin
 - [Quick Start Guide – CB-Tumblebug](https://github.com/cloud-barista/cb-tumblebug?tab=readme-ov-file#quick-start-)
 - In the guide, running `init.sh` is the required step.
 
-Access the web console with the default credentials:
+Access the web console:
 - **Mode A**: `https://mciam.local:3001` (accept the self-signed certificate warning)
 - **Mode B**: `https://<DOMAIN>:3001`
-- Username: `mcmp`
-- Password: `mcmp_password`
+- Sign in with the platform admin ID and password you set during installation (`MC_IAM_MANAGER_PLATFORMADMIN_ID` / `MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD` in `conf/docker/.env`). No default account is shipped.
 
 ## Step 6-1. Accept the Nexus Community Edition EULA (required for Application Manager)
 

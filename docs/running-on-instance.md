@@ -128,9 +128,7 @@ If you're setting up a new instance of Tumblebug, also follow the [Tumblebug ini
 https://{vm-public-ip}:3001
 ```
 
-#### - initial id: mcmp
-
-#### - initial password: mcmp_password
+Sign in with the platform admin ID and password you set during installation (`MC_IAM_MANAGER_PLATFORMADMIN_ID` / `MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD` in `conf/docker/.env`). No default account is shipped.
 
 Replace `{vm-public-ip}` with the actual public IP (or domain) of your VM instance. Use **https**; a browser certificate warning is expected in Mode A (self-signed) and can be accepted/continued through.
 

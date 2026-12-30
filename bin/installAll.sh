@@ -317,7 +317,7 @@ ensure_env_file() {
     if [ ! -f "$env_file" ]; then
         if [ -f "$setup_file" ]; then
             cp "$setup_file" "$env_file"
-            echo "✓ Created $(basename "$env_file") from $(basename "$setup_file")"
+            echo "✓ Created ${env_file##*/conf/docker/} from $(basename "$setup_file")"
         else
             echo "Error: $setup_file not found."
             exit 1
@@ -358,6 +358,10 @@ sync_missing_env_vars() {
 
 ensure_env_file "$PROJECT_ROOT_ABS/.env.setup"                            "$PROJECT_ROOT_ABS/.env"
 ensure_env_file "$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env.setup"        "$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env"
+ensure_env_file "$PROJECT_ROOT_ABS/conf/mc-data-manager/.env.setup" "$PROJECT_ROOT_ABS/conf/mc-data-manager/.env"
+ensure_env_file "$PROJECT_ROOT_ABS/conf/mc-observability/grafana/.env.setup" "$PROJECT_ROOT_ABS/conf/mc-observability/grafana/.env"
+ensure_env_file "$PROJECT_ROOT_ABS/conf/mc-observability/manager/.env.setup" "$PROJECT_ROOT_ABS/conf/mc-observability/manager/.env"
+ensure_env_file "$PROJECT_ROOT_ABS/conf/mc-observability/mc-observability-infra/.env.setup" "$PROJECT_ROOT_ABS/conf/mc-observability/mc-observability-infra/.env"
 
 sync_missing_env_vars "$PROJECT_ROOT_ABS/.env.setup"                      "$PROJECT_ROOT_ABS/.env"
 sync_missing_env_vars "$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env.setup"  "$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env"
@@ -481,7 +485,7 @@ collect_customizable_keys() {
 
         key="${BASH_REMATCH[1]}"
         default=$(env_line_value "$line")
-        if ! $noask && [ -n "$default" ] && [[ "$default" != *'${'* ]] \
+        if ! $noask && [ -n "$default" ] && [ "$default" != "$PLACEHOLDER" ] && [[ "$default" != *'${'* ]] \
             && { $ask || [[ "$key" =~ _(PASSWORD|PW)$ ]]; } \
             && [ "$(read_env_value "$env_file" "$key")" = "$default" ]; then
             CUSTOM_KEYS+=("$key")
@@ -614,6 +618,124 @@ customize_default_values() {
     done
     echo "✓ ${changed} value(s) changed."
 }
+
+# =============================================================================
+# Required Values (CHANGE_ME)
+# =============================================================================
+# .env.setup ships CHANGE_ME instead of IDs, passwords, e-mails and secrets.
+# Installation does not continue until every one of them has a real value in .env.
+
+PLACEHOLDER="CHANGE_ME"
+
+placeholder_keys() {
+    [ -f "$1" ] || return 0
+    sed -nE "s/^([A-Z_][A-Z0-9_]*)=${PLACEHOLDER}([[:space:]].*)?\$/\1/p" "$1" | sort -u
+}
+
+# Reads a value for one key into REQUIRED_VALUE. Enter generates a random secret.
+prompt_required_value() {
+    local key="$1" value confirm secret=false
+    [[ "$key" =~ (_PASSWORD|_PW|_SECRET|_SECRET_KEY)$ ]] && secret=true
+    while true; do
+        if $secret; then
+            read -rs -p "${key} [Enter = generate]: " value || exit 1; echo ""
+            if [ -z "$value" ]; then
+                REQUIRED_VALUE=$(openssl rand -hex 16) && [ -n "$REQUIRED_VALUE" ] && return 0
+                echo "Error: openssl is required to generate a value."; exit 1
+            fi
+            read -rs -p "${key} (confirm): " confirm || exit 1; echo ""
+            [ "$value" = "$confirm" ] || { echo "  Values do not match. Try again."; continue; }
+        else
+            read -r -p "${key}: " value || exit 1
+        fi
+        if [ -n "$value" ] && [ "$value" != "$PLACEHOLDER" ] && [[ ! "$value" =~ [[:space:]\$\`\'\"\|#\\@:/\&] ]]; then
+            REQUIRED_VALUE="$value"; return 0
+        fi
+        # An e-mail address needs "@"; elsewhere it would break the database URL.
+        if [[ "$key" == *_EMAIL && "$value" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]]; then
+            REQUIRED_VALUE="$value"; return 0
+        fi
+        echo "  A value is required. Not allowed: spaces and \$ \` ' \" | # \\ @ : / & (@ is allowed in e-mails)."
+    done
+}
+
+# Copies a value to every place that needs the same one: both .env files and @sync targets.
+propagate_value() {
+    local key="$1" value="$2" sync file target
+    set_env_value "$PROJECT_ROOT_ABS/.env" "$key" "$value"
+    set_env_value "$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env" "$key" "$value"
+    while IFS= read -r sync; do
+        [ -n "$sync" ] || continue
+        file="${sync%%:*}"; target="${sync#*:}"
+        case "$file" in
+            *.yaml|*.yml) set_yaml_value "$PROJECT_ROOT_ABS/$file" "$target" "$value" ;;
+            *)            set_env_value  "$PROJECT_ROOT_ABS/$file" "$target" "$value" ;;
+        esac
+    done < <(awk -v key="$key" '
+        /^#[ \t]*@sync=/ { sub(/^#[ \t]*@sync=/, ""); list = list $1 "\n"; next }
+        /^#/ { next }
+        { if (index($0, key "=") == 1) printf "%s", list; list = "" }
+    ' "$PROJECT_ROOT_ABS/.env.setup")
+}
+
+fill_required_values() {
+    local root_env="$PROJECT_ROOT_ABS/.env"
+    local iam_env="$PROJECT_ROOT_ABS/conf/mc-iam-manager/.env"
+    local data_env="$PROJECT_ROOT_ABS/conf/mc-data-manager/.env"
+    local key value file
+
+    # A value already set in one file is reused in the others. This also covers upgrades,
+    # where "git pull" removes the .env files that used to be tracked.
+    while IFS= read -r key; do
+        [ -n "$key" ] || continue
+        value=$(read_env_value "$root_env" "$key")
+        if [ -z "$value" ] || [ "$value" = "$PLACEHOLDER" ]; then
+            value=$(read_env_value "$iam_env" "$key")
+        fi
+        if [ -n "$value" ] && [ "$value" != "$PLACEHOLDER" ]; then
+            propagate_value "$key" "$value"
+        fi
+    done < <({ placeholder_keys "$root_env"; placeholder_keys "$iam_env"; } | sort -u)
+    if placeholder_keys "$data_env" | grep -qx MC_DATA_MANAGER_DATABASE_PASSWORD; then
+        value=$(read_env_value "$root_env" MC_DATA_MANAGER_MYSQL_PASSWORD)
+        if [ -n "$value" ] && [ "$value" != "$PLACEHOLDER" ]; then
+            set_env_value "$data_env" MC_DATA_MANAGER_DATABASE_PASSWORD "$value"
+        fi
+    fi
+
+    local pending=()
+    while IFS= read -r key; do
+        [ -n "$key" ] || continue
+        # Only Let's Encrypt (prod) uses the certificate e-mail.
+        [ "$key" = "MC_IAM_MANAGER_CERT_EMAIL" ] && [ "$IAM_MODE" != "prod" ] && continue
+        # Filled from MC_DATA_MANAGER_MYSQL_PASSWORD through @sync.
+        [ "$key" = "MC_DATA_MANAGER_DATABASE_PASSWORD" ] && continue
+        pending+=("$key")
+    done < <({ placeholder_keys "$root_env"; placeholder_keys "$iam_env"; placeholder_keys "$data_env"; } | sort -u)
+    [ ${#pending[@]} -eq 0 ] && return 0
+
+    echo ""
+    echo "=========================================="
+    echo "Required Values"
+    echo "=========================================="
+    if [ ! -t 0 ]; then
+        echo "Error: these keys are still ${PLACEHOLDER}. Set them in conf/docker/.env (or conf/docker/conf/<framework>/.env) and run again:"
+        printf '  - %s\n' "${pending[@]}"
+        exit 1
+    fi
+    if [ -n "$(ls -A "$PROJECT_ROOT_ABS/container-volume" 2>/dev/null)" ]; then
+        echo "⚠️  container-volume already has data. Enter the values that installation uses now;"
+        echo "   new values do not apply to databases that are already initialized."
+    fi
+    echo "Enter a value for each key. Generated values are saved in .env."
+    for key in "${pending[@]}"; do
+        prompt_required_value "$key"
+        propagate_value "$key" "$REQUIRED_VALUE"
+        set_env_value "$data_env" "$key" "$REQUIRED_VALUE"
+    done
+}
+
+fill_required_values
 
 customize_default_values
 

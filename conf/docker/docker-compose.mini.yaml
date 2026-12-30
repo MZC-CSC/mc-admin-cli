@@ -94,7 +94,7 @@ services:
       - TB_POSTGRES_ENDPOINT=mc-infra-manager-postgres:5432
       - TB_POSTGRES_DATABASE=${MC_INFRA_MANAGER_POSTGRES_DB:-tumblebug}
       - TB_POSTGRES_USER=${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}
-      - TB_POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-tumblebug}
+      - TB_POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-}
       - VAULT_ADDR=http://mc-infra-manager-openbao:${MC_INFRA_MANAGER_OPENBAO_PORT}
       - VAULT_TOKEN=${MC_INFRA_MANAGER_OPENBAO_VAULT_TOKEN:-}
       # - TB_ALLOW_ORIGINS=*
@@ -208,7 +208,7 @@ services:
       - ./container-volume/mc-infra-manager/meta_db/postgres:/var/lib/postgresql/data
     environment:
       - POSTGRES_USER=${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}
-      - POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-tumblebug}
+      - POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-}
       - POSTGRES_DB=${MC_INFRA_MANAGER_POSTGRES_DB:-tumblebug}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}"]
@@ -299,8 +299,8 @@ services:
       KC_HOSTNAME_STRICT_HTTPS: false
       KC_HOSTNAME_URL: ${MC_IAM_MANAGER_PUBLIC_HOST}/auth
       KC_HTTP_RELATIVE_PATH: /auth
-      KEYCLOAK_ADMIN: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN_PASSWORD:-admin_password}
+      KEYCLOAK_ADMIN: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN:-}
+      KEYCLOAK_ADMIN_PASSWORD: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN_PASSWORD:-}
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_PROXY: edge

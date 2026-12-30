@@ -45,7 +45,7 @@ services:
       - SPIDER_PASSWORD=${MC_INFRA_CONNECTOR_API_PASSWORD:-default}
       - SPIDER_METADB_ENDPOINT=mc-infra-connector-postgres:5432
       - SPIDER_METADB_USER=${MC_INFRA_CONNECTOR_POSTGRES_USER:-spider}
-      - SPIDER_METADB_PASSWORD=${MC_INFRA_CONNECTOR_POSTGRES_PASSWORD:-spider}
+      - SPIDER_METADB_PASSWORD=${MC_INFRA_CONNECTOR_POSTGRES_PASSWORD:-}
       - SPIDER_METADB_DATABASE=${MC_INFRA_CONNECTOR_POSTGRES_DB:-cb_spider}
       - SPIDER_LOG_LEVEL=${MC_INFRA_CONNECTOR_LOG_LEVEL:-error}
       - SPIDER_HISCALL_LOG_LEVEL=${MC_INFRA_CONNECTOR_HISCALL_LOG_LEVEL:-error}
@@ -75,7 +75,7 @@ services:
       - ./container-volume/mc-infra-connector/meta_db/postgres:/var/lib/postgresql/data
     environment:
       - POSTGRES_USER=${MC_INFRA_CONNECTOR_POSTGRES_USER:-spider}
-      - POSTGRES_PASSWORD=${MC_INFRA_CONNECTOR_POSTGRES_PASSWORD:-spider}
+      - POSTGRES_PASSWORD=${MC_INFRA_CONNECTOR_POSTGRES_PASSWORD:-}
       - POSTGRES_DB=${MC_INFRA_CONNECTOR_POSTGRES_DB:-cb_spider}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${MC_INFRA_CONNECTOR_POSTGRES_USER:-spider}"]
@@ -132,7 +132,7 @@ services:
       - TB_POSTGRES_ENDPOINT=mc-infra-manager-postgres:5432
       - TB_POSTGRES_DATABASE=${MC_INFRA_MANAGER_POSTGRES_DB:-tumblebug}
       - TB_POSTGRES_USER=${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}
-      - TB_POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-tumblebug}
+      - TB_POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-}
       - VAULT_ADDR=http://mc-infra-manager-openbao:${MC_INFRA_MANAGER_OPENBAO_PORT}
       - VAULT_TOKEN=${MC_INFRA_MANAGER_OPENBAO_VAULT_TOKEN:-}
       # - TB_ALLOW_ORIGINS=*
@@ -252,7 +252,7 @@ services:
       - ./container-volume/mc-infra-manager/meta_db/postgres:/var/lib/postgresql/data
     environment:
       - POSTGRES_USER=${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}
-      - POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-tumblebug}
+      - POSTGRES_PASSWORD=${MC_INFRA_MANAGER_POSTGRES_PASSWORD:-}
       - POSTGRES_DB=${MC_INFRA_MANAGER_POSTGRES_DB:-tumblebug}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${MC_INFRA_MANAGER_POSTGRES_USER:-tumblebug}"]
@@ -362,8 +362,8 @@ services:
       KC_HOSTNAME_STRICT_HTTPS: false
       KC_HOSTNAME_URL: ${MC_IAM_MANAGER_PUBLIC_HOST}/auth
       KC_HTTP_RELATIVE_PATH: /auth
-      KEYCLOAK_ADMIN: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN_PASSWORD:-admin_password}
+      KEYCLOAK_ADMIN: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN:-}
+      KEYCLOAK_ADMIN_PASSWORD: ${MC_IAM_MANAGER_KEYCLOAK_ADMIN_PASSWORD:-}
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_PROXY: edge
@@ -961,7 +961,7 @@ services:
       - ./container-volume/mc-application-manager/am_db/data:/var/lib/postgresql/data
     environment:
       - POSTGRES_USER=${MC_APPLICATION_MANAGER_POSTGRES_USER:-application}
-      - POSTGRES_PASSWORD=${MC_APPLICATION_MANAGER_POSTGRES_PASSWORD:-application!23}
+      - POSTGRES_PASSWORD=${MC_APPLICATION_MANAGER_POSTGRES_PASSWORD:-}
       - POSTGRES_DB=${MC_APPLICATION_MANAGER_POSTGRES_DB:-appmgr}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${MC_APPLICATION_MANAGER_POSTGRES_USER:-application} -d ${MC_APPLICATION_MANAGER_POSTGRES_DB:-appmgr}"]
@@ -989,7 +989,7 @@ services:
       - ./container-volume/mc-application-manager/nexus/:/nexus-data:rw
     environment:
       NEXUS_SECURITY_RANDOMPASSWORD: 'false'
-      NEXUS_SECURITY_INITIAL_PASSWORD: ${MC_APPLICATION_MANAGER_NEXUS_INITIAL_PASSWORD:-123456}
+      NEXUS_SECURITY_INITIAL_PASSWORD: ${MC_APPLICATION_MANAGER_NEXUS_INITIAL_PASSWORD:-}
     user: root
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8081"]
@@ -1021,7 +1021,7 @@ services:
       - DDL_AUTO=update
       - DB_URL=jdbc:postgresql://mc-application-manager-db:5432/${MC_APPLICATION_MANAGER_POSTGRES_DB:-appmgr}
       - DB_USER=${MC_APPLICATION_MANAGER_POSTGRES_USER:-application}
-      - DB_PASS=${MC_APPLICATION_MANAGER_POSTGRES_PASSWORD:-application!23}
+      - DB_PASS=${MC_APPLICATION_MANAGER_POSTGRES_PASSWORD:-}
       - SQL_DATA_INIT=never
       - TUMBLEBUG_URL=mc-infra-manager
       - TUMBLEBUG_PORT=1323
@@ -1056,7 +1056,7 @@ services:
       - ./tool/init.groovy.d:/usr/share/jenkins/ref/init.groovy.d
     environment:
       JENKINS_USERNAME: ${MC_WORKFLOW_MANAGER_JENKINS_USERNAME:-admin}
-      JENKINS_PASSWORD: ${MC_WORKFLOW_MANAGER_JENKINS_PASSWORD:-123456}
+      JENKINS_PASSWORD: ${MC_WORKFLOW_MANAGER_JENKINS_PASSWORD:-}
       PRE_CLEAR_INIT_GROOVY_D: true
       JAVA_OPTS: -Djenkins.install.runSetupWizard=false -Dhudson.lifecycle=hudson.lifecycle.UnixLifecycle
     user: root
@@ -1093,7 +1093,7 @@ services:
     environment:
       - DB_INIT_YN=update
       - DB_ID=${MC_WORKFLOW_MANAGER_DB_ID:-workflow}
-      - DB_PW=${MC_WORKFLOW_MANAGER_DB_PW:-workflow!23}
+      - DB_PW=${MC_WORKFLOW_MANAGER_DB_PW:-}
       - SQL_DATA_INIT=never
     healthcheck:
       test: [ "CMD", "/app/tool/mcc", "rest", "get", "http://localhost:18083/readyz" ]
@@ -1172,8 +1172,8 @@ services:
     environment:
       - MYSQL_DATABASE=${MC_DATA_MANAGER_MYSQL_DATABASE:-mcmp}
       - MYSQL_USER=${MC_DATA_MANAGER_MYSQL_USER:-mcmp}
-      - MYSQL_PASSWORD=${MC_DATA_MANAGER_MYSQL_PASSWORD:-mcmp}
-      - MYSQL_ROOT_PASSWORD=${MC_DATA_MANAGER_MYSQL_ROOT_PASSWORD:-mcmp}
+      - MYSQL_PASSWORD=${MC_DATA_MANAGER_MYSQL_PASSWORD:-}
+      - MYSQL_ROOT_PASSWORD=${MC_DATA_MANAGER_MYSQL_ROOT_PASSWORD:-}
 
 
 ##### MC-WEB-CONSOLE #########################################################################################################################
@@ -1435,7 +1435,7 @@ services:
     environment:
       - TZ="Asia/Seoul"
       - ALLOW_EMPTY_PASSWORD=no
-      - MARIADB_ROOT_PASSWORD=${MC_OBSERVABILITY_MARIADB_ROOT_PASSWORD:-qwe1212!Q}
+      - MARIADB_ROOT_PASSWORD=${MC_OBSERVABILITY_MARIADB_ROOT_PASSWORD:-}
       - MARIADB_USER=${MC_OBSERVABILITY_MARIADB_USER:-mc-agent}
       - MARIADB_DATABASE=${MC_OBSERVABILITY_MARIADB_DATABASE:-mc_observability}
       - MARIADB_PASSWORD=${MC_OBSERVABILITY_MARIADB_PASSWORD:-mc-agent}

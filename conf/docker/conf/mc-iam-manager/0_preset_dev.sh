@@ -115,7 +115,7 @@ if [ ${#MISSING_VARS[@]} -gt 0 ]; then
     echo "Resolution:"
     echo "1. Verify the .env file exists: $ENV_FILE"
     echo "2. Confirm all required environment variables are defined in .env"
-    echo "3. Refer to .env_sample to add any missing environment variables"
+    echo "3. Refer to .env.setup to add any missing environment variables"
     exit 1
 fi
 
