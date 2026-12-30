@@ -23,8 +23,8 @@ export default {
 
   // ── 전역 — 모든 TC에 적용 ───────────────────────────────────────────────
   global: {
-    adminId:       'mcmp',
-    adminPassword: 'mcmp_password',       // 실제 값으로 변경 또는 PW_adminPassword 사용
+    adminId:       'CHANGE_ME',
+    adminPassword: 'CHANGE_ME',       // 실제 값으로 변경 또는 PW_adminPassword 사용
     baseUrl:       'http://localhost:3000',
   },
 

@@ -6,7 +6,7 @@ import type { TCParams } from '../../../types';
 
 export default {
   base: {
-    adminId:       'mcmp',
-    adminPassword: 'mcmp_password',
+    adminId:       'CHANGE_ME',
+    adminPassword: 'CHANGE_ME',
   },
 } satisfies TCParams;

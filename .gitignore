@@ -84,13 +84,11 @@ conf/docker/docker-compose.dev.yaml
 conf/docker/.env.dev
 
 # Secret / environment files (contains passwords, tokens, keys)
-conf/docker/conf/mc-iam-manager/.env
+# Only .env.setup templates are tracked.
+**/.env
 
 # Claude Code internal scripts and commands
 .claude/
 
 # junk folder
 .idea
-
-# Runtime environment file (contains passwords - use .env.setup for real values)
-conf/docker/.env

@@ -48,9 +48,10 @@ sudo apt-get install -y docker-ce docker-ce-cli docker-compose-plugin
 
 **1. 환경 파일 설정**
 ```shell
-cd mc-admin-cli/conf/docker/conf/mc-iam-manager
+cd mc-admin-cli/conf/docker
 cp .env.setup .env
-# .env 파일 편집 — 플랫폼 관리자 ID / 비밀번호 등 필수 값 설정
+# .env 에서 "# CHANGE_ME" 표시가 있는 항목을 모두 채웁니다. 비어 있으면 mcc 와 docker compose 가 오류로 멈춥니다.
+# 남은 항목은 installAll.sh 가 입력을 요청합니다.
 ```
 
 **2. installAll.sh 실행**
@@ -74,7 +75,7 @@ cd mc-admin-cli/bin
 브라우저에서 **`https://<서버>:3001`** 로 접속합니다.
 > ⚠️ **http가 아닌 https**로 접속하세요. 보안 경고가 표시되면 **계속** (또는 **고급 → 계속 진행**) 을 선택합니다.
 
-기본 계정: `mcmp` / `mcmp_password`
+설치할 때 정한 플랫폼 관리자 ID와 비밀번호(`conf/docker/.env`의 `MC_IAM_MANAGER_PLATFORMADMIN_ID` / `MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD`)로 로그인합니다. 기본 계정은 제공하지 않습니다.
 
 ---
 
@@ -126,10 +127,12 @@ cd mc-admin-cli/bin
 ## Step 3. installAll.sh 실행
 
 `installAll.sh`는 자동으로 다음 작업을 수행합니다:
-1. `.env` 파일이 없으면 `.env.setup` 템플릿에서 자동 생성
+1. `.env` 파일이 없으면 `.env.setup` 템플릿에서 자동 생성하고, `# CHANGE_ME` 표시가 있는 빈 항목을 입력받음 (비밀번호·시크릿은 Enter를 누르면 무작위 값 생성, 터미널이 없으면 항목을 알려 주고 중단)
 2. Mode(A/B)와 도메인을 대화형으로 입력받거나 CLI 플래그로 처리
 3. 환경 파일에 도메인 값 자동 주입
 4. TLS 인증서 생성(Mode A: 자가서명, Mode B: Let's Encrypt) 및 nginx 설정 생성
+
+> **업그레이드:** `conf/docker/conf/*/.env`는 더 이상 git으로 관리하지 않아 `git pull` 때 삭제됩니다. pull 전에 백업하고 이후 되돌려 놓으세요. 특히 `conf/mc-data-manager/.env`의 `MC_DATA_MANAGER_ENCODING_SECRET_KEY`는 같은 값을 유지해야 합니다. 기존 `.env` 값은 그대로 유지되므로 업그레이드할 때 한 번 점검하세요.
 
 ```shell
 # 대화형 모드 — Mode, 도메인, 실행 모드를 순서대로 안내
@@ -207,11 +210,10 @@ curl -k  https://<DOMAIN>:9000/actuator/health 2>/dev/null || true  # Cost Optim
 - [빠른 시작 가이드 – CB-Tumblebug](https://github.com/cloud-barista/cb-tumblebug?tab=readme-ov-file#quick-start-)
 - 가이드에서 `init.sh` 실행이 필수 단계입니다.
 
-기본 자격 증명으로 웹 콘솔에 접속하세요:
+웹 콘솔에 접속하세요:
 - **Mode A**: `https://mciam.local:3001` (자가서명 인증서 경고 수락)
 - **Mode B**: `https://<DOMAIN>:3001`
-- 사용자명: `mcmp`
-- 비밀번호: `mcmp_password`
+- 설치할 때 정한 플랫폼 관리자 ID와 비밀번호(`conf/docker/.env`의 `MC_IAM_MANAGER_PLATFORMADMIN_ID` / `MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD`)로 로그인합니다. 기본 계정은 제공하지 않습니다.
 
 ## Step 7. 환경 초기화
 
